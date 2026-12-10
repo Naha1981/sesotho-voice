@@ -41,6 +41,7 @@ def synth(text):
 
 
 st.title("Sesotho Voice")
+st.markdown("**Voice: `UBC-NLP/Simba-TTS-sot`** — Southern Sotho (`sot`), Simba series, CC-BY-4.0")
 st.caption(
     "Sena ke Sesotho sa Lesotho, eseng Sepedi. · This is Sesotho (Lesotho), not Sepedi."
 )

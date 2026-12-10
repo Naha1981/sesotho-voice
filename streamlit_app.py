@@ -3,13 +3,12 @@ import io
 import numpy as np
 import soundfile as sf
 import streamlit as st
+import torch
+from transformers import AutoTokenizer, VitsModel
 
-from africa_tts import AfricaTTS
-import africa_g2p
+MODEL = "UBC-NLP/Simba-TTS-sot"  # Southern Sotho (Lesotho/South Africa), CC-BY-4.0
 
 st.set_page_config(page_title="Sesotho Voice", page_icon="🗣️", layout="centered")
-
-ENGINE_LANG = "nso"  # closest trained voice in africa-tts
 
 EXAMPLES = [
     "Lumela! U phela joang?",
@@ -20,19 +19,21 @@ EXAMPLES = [
 
 
 @st.cache_resource(show_spinner=False)
-def load_tts():
-    return AfricaTTS.load(download=True)
+def load_model():
+    tok = AutoTokenizer.from_pretrained(MODEL)
+    model = VitsModel.from_pretrained(MODEL)
+    model.eval()
+    return tok, model
 
 
 def synth(text):
-    tts = load_tts()
-    try:
-        ipa = africa_g2p.convert_to_ipa(text, "sot")
-        audio = tts.generate(ipa, lang=ENGINE_LANG, ipa=True, codeswitch=False)
-    except Exception:
-        audio = tts.generate(text, lang=ENGINE_LANG, codeswitch=False)
+    tok, model = load_model()
+    inputs = tok(text, return_tensors="pt")
+    with torch.no_grad():
+        audio = model(**inputs).waveform[0].numpy()
+    sr = model.config.sampling_rate
     buf = io.BytesIO()
-    sf.write(buf, np.clip(audio, -1, 1), 24000, format="WAV", subtype="PCM_16")
+    sf.write(buf, np.clip(audio, -1, 1), sr, format="WAV", subtype="PCM_16")
     return buf.getvalue()
 
 
@@ -65,7 +66,4 @@ if st.session_state.get("audio"):
     st.download_button("Khoasolla / Download", st.session_state.audio, "sesotho.wav", "audio/wav")
 
 st.divider()
-st.caption(
-    "NahaLabs · built on africa-tts (AfriSpeech, MIT code / CC-BY-NC-4.0 model). "
-    "Sesotho is read with the closest trained voice (Sepedi)."
-)
+st.caption("NahaLabs · voice: UBC-NLP Simba-TTS-sot (Voice of a Continent, EMNLP 2025), CC-BY-4.0.")

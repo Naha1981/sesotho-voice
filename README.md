@@ -1,11 +1,10 @@
 # Sesotho Voice
 
-Type Sesotho, press **Bua**, hear it spoken. A NahaLabs demo built on
-[africa-tts](https://github.com/afrispeech/africa-tts) by AfriSpeech (Pocket TTS).
+Type Sesotho, press **Bua**, hear it spoken. NahaLabs demo.
 
-Sesotho text is converted to IPA with `africa-g2p` and spoken with the closest
-trained voice in the model (Sepedi, `nso`). africa-tts has no Sesotho voice of
-its own; this is the nearest available.
+Voice model: [UBC-NLP/Simba-TTS-sot](https://huggingface.co/UBC-NLP/Simba-TTS-sot)
+(Simba series, *Voice of a Continent*, EMNLP 2025). MMS-TTS/VITS, 36M parameters,
+16 kHz, trained on Southern Sotho (`sot`), licence CC-BY-4.0.
 
 Run locally:
 

@@ -1,3 +1,8 @@
+"""Sesotho voice demo: type Sesotho, press Bua, hear it in a Lesotho voice.
+
+Presentation only. The voice model, the text pipeline and the audio encoding are unchanged;
+ui_sesotho.py holds the styling.
+"""
 import io
 import time
 
@@ -7,15 +12,18 @@ import streamlit as st
 import torch
 from transformers import AutoTokenizer, VitsModel
 
+import ui_sesotho as ui
+
 MODEL = "UBC-NLP/Simba-TTS-sot"  # Southern Sotho, CC-BY-4.0
 
-st.set_page_config(page_title="Sesotho Voice", page_icon="🗣️", layout="centered")
+st.set_page_config(page_title="Sesotho · NahaLabs", page_icon="", layout="wide",
+                   initial_sidebar_state="collapsed")
 
 EXAMPLES = [
-    "Lumela! U phela joang?",
-    "Kea leboha haholo.",
-    "Naha ea Lesotho e na le batho ba mosa le lithaba tse ntle.",
-    "Re thehile sesebelisoa sena se buang Sesotho ka lentsoe la motho.",
+    ("Lumela!", "Lumela! U phela joang?"),
+    ("Kea leboha", "Kea leboha haholo."),
+    ("Lithaba", "Naha ea Lesotho e na le batho ba mosa le lithaba tse ntle."),
+    ("Sesebelisoa", "Re thehile sesebelisoa sena se buang Sesotho ka lentsoe la motho."),
 ]
 
 
@@ -40,45 +48,53 @@ def synth(text):
     return buf.getvalue(), time.time() - t0
 
 
-st.title("Sesotho Voice")
-st.markdown("**Voice: `UBC-NLP/Simba-TTS-sot`** — Southern Sotho (`sot`), Simba series, CC-BY-4.0")
-st.caption(
-    "Sena ke Sesotho sa Lesotho, eseng Sepedi. · This is Sesotho (Lesotho), not Sepedi."
-)
-st.caption(
-    "Tobetsa polelo e le nngwe feela ho e utlwa, kapa ngola Sesotho ka bowena.  \n"
-    "Tap a phrase to hear it, or type your own Sesotho below."
-)
+dark = bool(st.session_state.get("dark", False))
+ui.render_head(dark)
 
 # Load the voice now, not on the first press, so a visitor never waits for it.
-with st.spinner("Lentsoe le ntse le lula... / Loading the voice..."):
-    _, _, load_s = load_model()
+_, _, load_s = load_model()
 
 if "text" not in st.session_state:
-    st.session_state.text = EXAMPLES[0]
+    st.session_state.text = EXAMPLES[0][1]
+if "pending" in st.session_state:
+    st.session_state.text = st.session_state.pop("pending")
 
-cols = st.columns(2)
-for i, ex in enumerate(EXAMPLES):
-    if cols[i % 2].button(ex, use_container_width=True):
-        st.session_state.text = ex
-        st.session_state.audio, st.session_state.gen_s = synth(ex)
+left, right = st.columns([1, 1], gap="large")
+with left:
+    ui.render_intro()
 
-text = st.text_area("Sesotho", key="text", height=140)
+with right:
+    st.text_area("Sesotho", key="text", height=112)
 
-if st.button("Bua 🔊", type="primary", use_container_width=True):
-    if not text.strip():
-        st.warning("Ngola mongolo pele. / Write some text first.")
-    else:
-        with st.spinner("E bua... / Speaking..."):
-            st.session_state.audio, st.session_state.gen_s = synth(text.strip())
+    with st.container(key="chips", horizontal=True):
+        for i, (label, phrase) in enumerate(EXAMPLES[:3]):
+            if st.button(label, key=f"chip{i}"):
+                st.session_state.pending = phrase
+                st.session_state.audio, st.session_state.gen_s = synth(phrase)
+                st.rerun()
 
-if st.session_state.get("audio"):
-    st.audio(st.session_state.audio, format="audio/wav", autoplay=True)
-    st.caption(f"Bua: {st.session_state.gen_s:.1f}s")
-    st.download_button("Khoasolla / Download", st.session_state.audio, "sesotho.wav", "audio/wav")
+    if st.button("Bua", key="speak"):
+        text = st.session_state.get("text", "").strip()
+        if not text:
+            st.session_state["note"] = "Ngola mongolo pele. / Write some text first."
+        else:
+            st.session_state.pop("note", None)
+            with st.spinner("E bua..."):
+                st.session_state.audio, st.session_state.gen_s = synth(text)
 
-st.divider()
-st.caption(
-    f"NahaLabs · voice: UBC-NLP Simba-TTS-sot (Voice of a Continent, EMNLP 2025), CC-BY-4.0 · "
-    f"voice ready in {load_s:.0f}s"
-)
+    if st.session_state.get("note"):
+        st.markdown('<p class="nl-note">' + st.session_state["note"] + "</p>", unsafe_allow_html=True)
+
+    if st.session_state.get("audio"):
+        with st.container(key="player"):
+            st.audio(st.session_state.audio, format="audio/wav", autoplay=True)
+            st.markdown(
+                '<div class="nl-pfoot"><span class="v">Bua <b>'
+                + f"{st.session_state.get('gen_s', 0):.1f}s</b></span>"
+                '<span class="d">' + "Ready" + "</span></div>",
+                unsafe_allow_html=True,
+            )
+            st.download_button("Khoasolla / Download", st.session_state.audio, "sesotho.wav",
+                               "audio/wav", key="dl")
+
+ui.render_footer()

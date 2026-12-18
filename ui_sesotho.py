@@ -31,6 +31,10 @@ h1,h2,h3,h4{font-family:'Inter Tight',sans-serif!important;}
 header[data-testid="stHeader"],div[data-testid="stToolbar"],div[data-testid="stDecoration"],
 div[data-testid="stStatusWidget"],div[data-testid="stAppDeployButton"],#MainMenu,footer
 {display:none!important;height:0!important;}
+/* Streamlit Cloud viewer badge and owner avatar, bottom-right */
+a[class*="viewerBadge"],div[class*="profileContainer"],div[class*="profilePreview"],
+[data-testid="stProfileButton"]{display:none!important;}
+
 [data-testid="stAppViewContainer"]>.main{padding:0!important;}
 [data-testid="stMainBlockContainer"]{position:relative;padding:14px 20px 18px!important;max-width:560px!important;
   margin:0 auto;display:flex;flex-direction:column;min-height:100vh;}
